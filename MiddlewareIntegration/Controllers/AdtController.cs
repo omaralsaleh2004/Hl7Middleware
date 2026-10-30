@@ -36,6 +36,7 @@ public class AdtController : ControllerBase
         {
             var hl7Message = _selector.Transform("ADT^A01", request);
 
+            Console.WriteLine(hl7Message);
             var content = new StringContent(
                 hl7Message, Encoding.UTF8, "text/plain");
 
@@ -49,12 +50,12 @@ public class AdtController : ControllerBase
 
             if (!response.IsSuccessStatusCode)
             {
-                return StatusCode(502, new
+                return StatusCode(502, new IntegrationResponseDto
                 {
-                    status = "Failed",
-                    message = "The receiving system returned an HTTP error.",
-                    receiverStatusCode = (int)response.StatusCode,
-                    ackMessage
+                    Status = IntegrationStatus.Failed,
+                    Message = "The receiving system returned an HTTP error.",
+                    MessageId = request.MessageId,
+                    AckCode = null
                 });
             }
 
@@ -62,43 +63,52 @@ public class AdtController : ControllerBase
             var parsedMessage = parser.Parse(ackMessage);
 
 
+
             if (parsedMessage is not ACK ack)
             {
-                return StatusCode(502, new
+                return StatusCode(502, new IntegrationResponseDto
                 {
-                    status = "Failed",
-                    message = "The receiving system returned an invalid HL7 ACK."
+                    Status = IntegrationStatus.Failed,
+                    Message = "The receiving system returned an invalid HL7 acknowledgement.",
+                    MessageId = request.MessageId,
+                    AckCode = null
                 });
             }
+
+            var message = ack.MSA.TextMessage.Value;
 
             var ackCode = ack.MSA.AcknowledgmentCode.Value;
 
-            if (ackCode != "AA")
+            if (ackCode != AckCode.AA.ToString())
             {
-                return StatusCode(502, new
+                return StatusCode(502, new IntegrationResponseDto
                 {
-                    status = "Failed",
-                    message = "The receiving system did not accept the HL7 message.",
-                    messageId = request.MessageId,
-                    ackCode
-                });
+                    Status = IntegrationStatus.Failed,
+                    Message = $"The receiving system returned an error: {message}",
+                    MessageId = request.MessageId,
+                    AckCode = ackCode
+                }
+                );
             }
 
 
-            return Ok(new
+            return Ok(new IntegrationResponseDto
             {
-                status = "Completed",
-                message = "Patient processed successfully.",
-                messageId = request.MessageId,
-                ackCode
-            });
+                Status = IntegrationStatus.Completed,
+                Message = message,
+                MessageId = request.MessageId,
+                AckCode = ackCode
+            }
+            );
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return StatusCode(502, new
+            return StatusCode(502, new IntegrationResponseDto
             {
-                status = "Failed",
-                message = "Could not parse the HL7 acknowledgement.",
+                Status = IntegrationStatus.Failed,
+                Message = "An error occurred while processing the request." + ex.Message,
+                MessageId = request.MessageId,
+                AckCode = null
             });
         }
 

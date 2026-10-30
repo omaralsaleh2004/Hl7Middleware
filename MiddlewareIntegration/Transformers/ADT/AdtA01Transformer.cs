@@ -69,7 +69,7 @@ public class AdtA01Transformer
         ADT_A01 message,
         PatientPayloadDto patient)
     {
-        var pid = patient.SourcePatientId;
+        var pid = message.PID;
 
         // PID-1: Set ID
         pid.SetIDPID.Value = "1";
