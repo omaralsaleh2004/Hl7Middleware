@@ -1,17 +1,21 @@
 ﻿using MiddlewareIntegration.Dto;
+using MiddlewareIntegration.Transformers.Interfaces;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
+using System.Text.Json;
 
-namespace MiddlewareIntegration.Transformers.ADT;
+namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA01Transformer
-    : IJsonToHl7Transformer<IntegrationRequestDto>
+public class AdtA01ToHl7Transformer
+    : IJsonToHl7Transformer
 {
     public string MessageType => "ADT^A01";
 
-    public string Transform(IntegrationRequestDto request)
+    public string Transform(JsonElement json)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        var request = json.Deserialize<IntegrationRequestDto>()
+            ?? throw new ArgumentException("Invalid integration request.");
+
         ArgumentNullException.ThrowIfNull(request.Patient);
 
         ValidatePatient(request.Patient);
@@ -73,7 +77,7 @@ public class AdtA01Transformer
 
         // PID-1: Set ID
         pid.SetIDPID.Value = "1";
-        
+
         // PID-3: Patient identifier
         pid.GetPatientIdentifierList(0).IDNumber.Value =
             patient.SourcePatientId;
