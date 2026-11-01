@@ -1,6 +1,8 @@
 ﻿using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
+using MiddlewareIntegration.Factories;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
+using NHapi.Base.Parser;
 using System.Text.Json;
 
 namespace MiddlewareIntegration.Engine;
@@ -13,16 +15,20 @@ public class IntegrationEngine
 
     private readonly AdtAckTransformer _ackTransformer;
 
+    private readonly Hl7AckFactory _ackFactory;
+
     public IntegrationEngine(
         MessageRouter router,
         IntegrationSender sender,
         IConfiguration configuration,
-        AdtAckTransformer ackTransformer)
+        AdtAckTransformer ackTransformer,
+        Hl7AckFactory ackFactory)
     {
         _router = router;
         _sender = sender;
         _configuration = configuration;
         _ackTransformer = ackTransformer;
+        _ackFactory = ackFactory;
     }
 
     // System 1 JSON → System 2 HL7
@@ -59,16 +65,70 @@ public class IntegrationEngine
     }
 
     // System 2 HL7 → System 1 JSON
-    public async Task<HttpResponseMessage> ProcessHl7Async(
+    public async Task<string> ProcessHl7Async(
         string hl7Message)
     {
+
+        var parser = new PipeParser();
+        var parsedMessage = parser.Parse(hl7Message);
+
+        var msh = (NHapi.Model.V251.Segment.MSH)
+            parsedMessage.GetStructure("MSH");
+
+        var messageId = msh.MessageControlID.Value;
+        var messageType =
+            $"{msh.MessageType.MessageCode.Value}^" +
+            $"{msh.MessageType.TriggerEvent.Value}";
+
         var json = _router.TransformHl7ToJson(hl7Message);
 
-        var destination =
-            _configuration["IntegrationEndpoints:NonHl7System"];
+        var destinationPath = GetDestination(messageType);
 
-        return await _sender.SendJsonAsync(
-            $"{destination}/api/Patients/from-hl7",
+        var destination =
+            _configuration["IntegrationEndpoints:NonHl7System"]!;
+
+        var response = await _sender.SendJsonAsync(
+            $"{destination}{destinationPath}",
             json);
+
+        var responseBody = await response.Content.ReadAsStringAsync();
+
+        var system1Result =
+       JsonSerializer.Deserialize<System1ResponseDto>(
+           responseBody,
+           new JsonSerializerOptions(
+               JsonSerializerDefaults.Web));
+
+        if (!response.IsSuccessStatusCode ||
+       system1Result == null ||
+       !system1Result.Success)
+        {
+            return _ackFactory.Create(
+                messageId,
+                messageType,
+                "AE",
+                system1Result?.Message ?? "System1 processing failed.");
+        }
+
+        return _ackFactory.Create(
+       messageId,
+       messageType,
+       "AA",
+       system1Result.Message);
+    }
+
+
+    public string GetDestination(string messageType)
+    {
+        return messageType switch
+        {
+            "ADT^A01" => "/api/Patients/from-hl7",
+            "ADT^A04" => "/api/Patients/from-hl7",
+            "ORM^O01" => "/api/Orders/from-hl7",
+            "ORU^R01" => "/api/Results/from-hl7",
+
+            _ => throw new NotSupportedException(
+                $"Message type {messageType} is not supported.")
+        };
     }
 }

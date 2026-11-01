@@ -28,17 +28,30 @@ namespace MiddlewareIntegration.Transformers.ADT
 
             var patient = new PatientPayloadDto
             {
-                SourcePatientId = pid.GetPatientIdentifierList(0).IDNumber.Value,
-                FirstName = pid.GetPatientName(0).GivenName.Value,
-                LastName = pid.GetPatientName(0).FamilyName.Surname.Value,
-                DateOfBirth = ParseDateOfBirth(pid.DateTimeOfBirth.Time.Value),
-                Gender = pid.AdministrativeSex.Value,
-                Address = pid.GetPatientAddress(0)
-               .StreetAddress.StreetOrMailingAddress.Value,
-                PhoneNumber = pid.GetPhoneNumberHome(0)
-               .TelephoneNumber.Value
-            };
+                SourcePatientId =
+           pid.GetPatientIdentifierList(0)?.IDNumber?.Value ?? "",
 
+                FirstName =
+           pid.GetPatientName(0)?.GivenName?.Value ?? "",
+
+                LastName =
+           pid.GetPatientName(0)?.FamilyName?.Surname?.Value ?? "",
+
+                DateOfBirth =
+           ParseDateOfBirth(pid.DateTimeOfBirth?.Time?.Value),
+
+                Gender =
+           pid.AdministrativeSex?.Value,
+
+                Address =
+           pid.GetPatientAddress(0)?.StreetAddress
+               ?.StreetOrMailingAddress?.Value,
+
+                PhoneNumber =
+           pid.GetPhoneNumberHome(0)?.TelephoneNumber?.Value
+            };
+            Console.WriteLine(
+    $"TRANSFORMER EXTRACTED ID: [{patient.SourcePatientId}]");
             return JsonSerializer.SerializeToElement(patient);
         }
 

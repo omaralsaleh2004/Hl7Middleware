@@ -54,14 +54,9 @@ public class IntegrationController : ControllerBase
         if (string.IsNullOrWhiteSpace(hl7Message))
             return BadRequest("HL7 message is required.");
 
-        var response =
+        var ack =
             await _engine.ProcessHl7Async(hl7Message);
 
-        var responseBody =
-            await response.Content.ReadAsStringAsync();
-
-        return StatusCode(
-            (int)response.StatusCode,
-            responseBody);
+        return Content(ack, "text/plain");
     }
 }
