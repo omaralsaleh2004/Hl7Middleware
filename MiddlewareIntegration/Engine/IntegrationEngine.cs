@@ -36,6 +36,7 @@ public class IntegrationEngine
            string messageType,
            JsonElement payload)
     {
+        Console.WriteLine("Payload :" + payload);
         var hl7Message =
             _router.TransformJsonToHl7(messageType, payload);
 
@@ -82,6 +83,7 @@ public class IntegrationEngine
 
         var json = _router.TransformHl7ToJson(hl7Message);
 
+        Console.WriteLine("Josn : " + json);
         var destinationPath = GetDestination(messageType);
 
         var destination =
@@ -90,6 +92,8 @@ public class IntegrationEngine
         var response = await _sender.SendJsonAsync(
             $"{destination}{destinationPath}",
             json);
+
+        Console.WriteLine("Response :"+response);
 
         var responseBody = await response.Content.ReadAsStringAsync();
 

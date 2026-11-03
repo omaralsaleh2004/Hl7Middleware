@@ -57,6 +57,7 @@ public class IntegrationController : ControllerBase
         var ack =
             await _engine.ProcessHl7Async(hl7Message);
 
+        Console.WriteLine("ACK: "+ack);
         return Content(ack, "text/plain");
     }
 }
