@@ -80,12 +80,12 @@ public class IntegrationEngine
         var messageType =
             $"{msh.MessageType.MessageCode.Value}^" +
             $"{msh.MessageType.TriggerEvent.Value}";
+    
+           var json = _router.TransformHl7ToJson(hl7Message);
 
-        var json = _router.TransformHl7ToJson(hl7Message);
+           Console.WriteLine("Josn : " + json);
 
-        Console.WriteLine("Josn : " + json);
-        var destinationPath = GetDestination(messageType);
-
+           var destinationPath = GetDestination(messageType);
         var destination =
             _configuration["IntegrationEndpoints:NonHl7System"]!;
 
@@ -93,7 +93,7 @@ public class IntegrationEngine
             $"{destination}{destinationPath}",
             json);
 
-        Console.WriteLine("Response :"+response);
+        Console.WriteLine("Response :" + response);
 
         var responseBody = await response.Content.ReadAsStringAsync();
 
@@ -127,7 +127,7 @@ public class IntegrationEngine
         return messageType switch
         {
             "ADT^A01" => "/api/Patients/from-hl7",
-            "ADT^A04" => "/api/Patients/from-hl7",
+            "ADT^A04" => "/api/Patients/register/from-hl7",
             "ORM^O01" => "/api/Orders/from-hl7",
             "ORU^R01" => "/api/Results/from-hl7",
 

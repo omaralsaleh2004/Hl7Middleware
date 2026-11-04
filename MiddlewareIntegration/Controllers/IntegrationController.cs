@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using MiddlewareIntegration.Engine;
+using MiddlewareIntegration.Factories;
 using System.Text.Json;
 
 namespace MiddlewareIntegration.Controllers;
@@ -53,11 +54,10 @@ public class IntegrationController : ControllerBase
 
         if (string.IsNullOrWhiteSpace(hl7Message))
             return BadRequest("HL7 message is required.");
+            var ack =
+                await _engine.ProcessHl7Async(hl7Message);
 
-        var ack =
-            await _engine.ProcessHl7Async(hl7Message);
-
-        Console.WriteLine("ACK: "+ack);
-        return Content(ack, "text/plain");
+            Console.WriteLine("ACK: " + ack);
+            return Content(ack, "text/plain");
     }
 }
