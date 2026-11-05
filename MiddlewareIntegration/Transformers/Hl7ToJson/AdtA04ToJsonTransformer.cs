@@ -57,6 +57,7 @@ public class AdtA04ToJsonTransformer : IHl7ToJsonTransformer
             PhoneNumber =
                 pid.GetPhoneNumberHome(0)?.TelephoneNumber?.Value
         };
+        Console.WriteLine("Patient Id: " + patient.SourcePatientId);
 
         // 3. Extract visit information
         var pv1 = adt.PV1;

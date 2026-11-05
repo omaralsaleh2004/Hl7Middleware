@@ -32,7 +32,7 @@ public class IntegrationEngine
     }
 
     // System 1 JSON → System 2 HL7
-    public async Task<AckJsonResponse> ProcessJsonAsync(
+    public async Task<IntegrationResponseDto> ProcessJsonAsync(
            string messageType,
            JsonElement payload)
     {
@@ -41,11 +41,17 @@ public class IntegrationEngine
             _router.TransformJsonToHl7(messageType, payload);
 
         var destination =
-            _configuration["IntegrationEndpoints:Hl7System"];
+            _configuration["IntegrationEndpoints:Hl7System"]!;
 
         var response = await _sender.SendHl7Async(
             $"{destination}/api/hl7/messages",
             hl7Message);
+
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException("System 2 returned " + response.StatusCode);
+        }
 
         var ack = await response.Content.ReadAsStringAsync();
 
@@ -55,14 +61,8 @@ public class IntegrationEngine
         // 4. HL7 ACK → JSON
         var jsonResponse = _ackTransformer.Transform(ack);
 
-        var AckJsonResponse = new AckJsonResponse
-        {
-            Status = jsonResponse.Status,
-            Message = jsonResponse.Message
-        };
-
-        Console.WriteLine(AckJsonResponse);
-        return AckJsonResponse;
+        Console.WriteLine(jsonResponse.ToString());
+        return jsonResponse;
     }
 
     // System 2 HL7 → System 1 JSON
@@ -80,12 +80,12 @@ public class IntegrationEngine
         var messageType =
             $"{msh.MessageType.MessageCode.Value}^" +
             $"{msh.MessageType.TriggerEvent.Value}";
-    
-           var json = _router.TransformHl7ToJson(hl7Message);
 
-           Console.WriteLine("Josn : " + json);
+        var json = _router.TransformHl7ToJson(hl7Message);
 
-           var destinationPath = GetDestination(messageType);
+        Console.WriteLine("Josn : " + json);
+
+        var destinationPath = GetDestination(messageType);
         var destination =
             _configuration["IntegrationEndpoints:NonHl7System"]!;
 

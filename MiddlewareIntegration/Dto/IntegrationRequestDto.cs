@@ -9,6 +9,5 @@
 
         public PatientPayloadDto Patient { get; set; } = new();
 
-
     }
 }

@@ -14,8 +14,9 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
     public string Transform(JsonElement json)
     {
         // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<IntegrationRequestDto>()
-            ?? throw new ArgumentException("Invalid integration request.");
+        var request = json.Deserialize<IntegrationRequestDto>(
+      new JsonSerializerOptions(JsonSerializerDefaults.Web))
+      ?? throw new ArgumentException("Invalid payload.");
 
         ArgumentNullException.ThrowIfNull(request.Patient);
 

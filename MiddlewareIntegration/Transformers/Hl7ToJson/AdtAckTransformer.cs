@@ -6,7 +6,7 @@ namespace MiddlewareIntegration.Transformers.Hl7ToJson
 {
     public class AdtAckTransformer
     {
-        public AckJsonResponse Transform(string ack)
+        public IntegrationResponseDto Transform(string ack)
         {
             if (string.IsNullOrWhiteSpace(ack))
                 throw new ArgumentException("ACK message is empty.");
@@ -24,14 +24,14 @@ namespace MiddlewareIntegration.Transformers.Hl7ToJson
             var ackCode = msa.AcknowledgmentCode.Value;
             var message = msa.TextMessage.Value;
 
-            // AA = Application Accept
-            // AE = Application Error
-            // AR = Application Reject
+            var messageId = msa.MessageControlID.Value;
 
-            return new AckJsonResponse
+            return new IntegrationResponseDto
             {
-                Status = ackCode == "AA" ? 1 : 2,
-                Message = message ?? "No response message provided."
+                Message = message ?? "No response message provided.",
+                MessageId = messageId ?? "",
+                AckCode = ackCode == "AA" ? "AA" : "AE",
+                Status = ackCode == "AA" ? IntegrationStatus.Completed : IntegrationStatus.Failed
             };
         }
     }

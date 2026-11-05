@@ -1,4 +1,5 @@
-﻿using MiddlewareIntegration.Transformers.Interfaces;
+﻿using MiddlewareIntegration.Dto;
+using MiddlewareIntegration.Transformers.Interfaces;
 using System.Text.Json;
 
 namespace MiddlewareIntegration.Engine;
