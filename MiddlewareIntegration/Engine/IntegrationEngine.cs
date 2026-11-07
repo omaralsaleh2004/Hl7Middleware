@@ -129,6 +129,7 @@ public class IntegrationEngine
             "ADT^A01" => "/api/Patients/from-hl7",
             "ADT^A02" => "/api/Patients/transfer/from-hl7",
             "ADT^A04" => "/api/Patients/register/from-hl7",
+            "ADT^A03" => "/api/Patients/discharge/from-hl7",
             "ORM^O01" => "/api/Orders/from-hl7",
             "ORU^R01" => "/api/Results/from-hl7",
 
