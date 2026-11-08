@@ -4,6 +4,7 @@ using MiddlewareIntegration.Engine;
 using MiddlewareIntegration.Factories;
 using MiddlewareIntegration.Transformers.ADT;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
+using MiddlewareIntegration.Transformers.Hl7ToJson.ADT;
 using MiddlewareIntegration.Transformers.Interfaces;
 using MiddlewareIntegration.Transformers.JsonToHl7;
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +36,13 @@ builder.Services.AddScoped<IJsonToHl7Transformer, AdtA02ToHl7Transformer>();
 builder.Services.AddScoped<IHl7ToJsonTransformer, AdtA02ToJsonTransformer>();
 
 builder.Services.AddScoped<IJsonToHl7Transformer, AdtA03ToHl7Transformer>();
+
+builder.Services.AddScoped<
+    IJsonToHl7Transformer,
+    AdtA08ToHl7Transformer>();
+
+builder.Services.AddScoped<IHl7ToJsonTransformer, AdtA08ToJsonTransformer>();
+
 builder.Services.AddScoped<
     IHl7ToJsonTransformer,
     AdtA03ToJsonTransformer>();
