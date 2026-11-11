@@ -53,6 +53,9 @@ builder.Services.AddScoped<IHl7ToJsonTransformer, AdtA06ToJsonTransformer>();
 
 builder.Services.AddScoped<IHl7ToJsonTransformer, AdtA07ToJsonTransformer>();
 
+builder.Services.AddScoped<IJsonToHl7Transformer, AdtA11ToHl7Transformer>();
+builder.Services.AddScoped<IHl7ToJsonTransformer, AdtA11ToJsonTransformer>();
+
 
 builder.Services.AddScoped<
     IJsonToHl7Transformer,
