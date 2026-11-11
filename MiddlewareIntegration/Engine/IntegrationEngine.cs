@@ -131,6 +131,7 @@ public class IntegrationEngine
             "ADT^A04" => "/api/Patients/register/from-hl7",
             "ADT^A03" => "/api/Patients/discharge/from-hl7",
             "ADT^A06" => "/api/Patients/change-class/from-hl7",
+            "ADT^A07" => "/api/Patients/change-class-to-outpatient/from-hl7",
             "ADT^A08" => "/api/Patients/update/from-hl7",
             "ORM^O01" => "/api/Orders/from-hl7",
             "ORU^R01" => "/api/Results/from-hl7",
