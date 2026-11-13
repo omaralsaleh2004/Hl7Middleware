@@ -2,6 +2,7 @@ using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Engine;
 using MiddlewareIntegration.Factories;
+using MiddlewareIntegration.Messaging;
 using MiddlewareIntegration.Transformers.ADT;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
 using MiddlewareIntegration.Transformers.Hl7ToJson.ADT;
@@ -79,6 +80,10 @@ builder.Services.AddScoped<IntegrationEngine>();
 builder.Services.AddHttpClient<IntegrationSender>();
 builder.Services.AddScoped<AdtAckTransformer>();
 builder.Services.AddScoped<Hl7AckFactory>();
+
+builder.Services.AddSingleton<RabbitMqConnection>();
+builder.Services.AddSingleton<RabbitMqPublisher>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -39,7 +39,7 @@ public class IntegrationController : ControllerBase
             if (string.IsNullOrWhiteSpace(messageType))
                 return BadRequest(new IntegrationResponseDto
                 {
-                    MessageId = payload.GetProperty("MessageId").GetString() ?? "",
+                    MessageId = payload.GetProperty("messageId").GetString() ?? "",
                     Message = "Message Type was not Provided",
                     Status = IntegrationStatus.Failed,
                     AckCode = "AE"
@@ -49,8 +49,11 @@ public class IntegrationController : ControllerBase
                 messageType,
                 payload);
 
-            if (response.Status.Equals(IntegrationStatus.Completed))
+            if (response.Status == IntegrationStatus.Pending ||
+              response.Status == IntegrationStatus.Completed)
+            {
                 return Ok(response);
+            }
 
             return StatusCode(
                 StatusCodes.Status502BadGateway,

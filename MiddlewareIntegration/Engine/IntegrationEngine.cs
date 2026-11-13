@@ -1,6 +1,7 @@
 ﻿using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Factories;
+using MiddlewareIntegration.Messaging;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
 using NHapi.Base.Parser;
 using System.Text.Json;
@@ -16,53 +17,50 @@ public class IntegrationEngine
     private readonly AdtAckTransformer _ackTransformer;
 
     private readonly Hl7AckFactory _ackFactory;
+    private readonly RabbitMqPublisher _publisher;
 
     public IntegrationEngine(
         MessageRouter router,
         IntegrationSender sender,
         IConfiguration configuration,
         AdtAckTransformer ackTransformer,
-        Hl7AckFactory ackFactory)
+        Hl7AckFactory ackFactory,
+        RabbitMqPublisher publisher)
     {
         _router = router;
         _sender = sender;
         _configuration = configuration;
         _ackTransformer = ackTransformer;
         _ackFactory = ackFactory;
+        _publisher = publisher;
     }
 
     // System 1 JSON → System 2 HL7
     public async Task<IntegrationResponseDto> ProcessJsonAsync(
-           string messageType,
-           JsonElement payload)
+       string messageType,
+       JsonElement payload)
     {
-        Console.WriteLine("Payload :" + payload);
+        Console.WriteLine("Payload: " + payload);
+
+        // 1. Transform JSON into HL7.
         var hl7Message =
             _router.TransformJsonToHl7(messageType, payload);
 
-        var destination =
-            _configuration["IntegrationEndpoints:Hl7System"]!;
-
-        var response = await _sender.SendHl7Async(
-            $"{destination}/api/hl7/messages",
+        // 2. Publish HL7 to RabbitMQ.
+        await _publisher.PublishAsync(
+            "hl7-queue",
             hl7Message);
 
+        Console.WriteLine("HL7 message published to hl7-queue.");
 
-        if (!response.IsSuccessStatusCode)
+        // 3. Return Pending to System1.
+        return new IntegrationResponseDto
         {
-            throw new HttpRequestException("System 2 returned " + response.StatusCode);
-        }
-
-        var ack = await response.Content.ReadAsStringAsync();
-
-        Console.WriteLine("ACK : " + ack);
-        Console.WriteLine($"Transformer null: {_ackTransformer == null}");
-        Console.WriteLine($"ACK length: {ack?.Length}");
-        // 4. HL7 ACK → JSON
-        var jsonResponse = _ackTransformer.Transform(ack);
-
-        Console.WriteLine(jsonResponse.ToString());
-        return jsonResponse;
+            MessageId = payload.GetProperty("messageId").GetString() ?? "",
+            Message = "Message accepted by Middleware and queued for System2.",
+            Status = IntegrationStatus.Pending,
+            AckCode = ""
+        };
     }
 
     // System 2 HL7 → System 1 JSON
