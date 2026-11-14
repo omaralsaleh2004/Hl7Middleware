@@ -83,62 +83,39 @@ public class IntegrationEngine
 
         Console.WriteLine("Josn : " + json);
 
-        var destinationPath = GetDestination(messageType);
-        var destination =
-            _configuration["IntegrationEndpoints:NonHl7System"]!;
+        await _publisher.PublishAsync(
+          "json-queue",
+           json.GetRawText());
 
-        var response = await _sender.SendJsonAsync(
-            $"{destination}{destinationPath}",
-            json);
-
-        Console.WriteLine("Response :" + response);
-
-        var responseBody = await response.Content.ReadAsStringAsync();
-
-        var system1Result =
-       JsonSerializer.Deserialize<System1ResponseDto>(
-           responseBody,
-           new JsonSerializerOptions(
-               JsonSerializerDefaults.Web));
-
-        if (!response.IsSuccessStatusCode ||
-       system1Result == null ||
-       !system1Result.Success)
-        {
-            return _ackFactory.Create(
-                messageId,
-                messageType,
-                "AE",
-                system1Result?.Message ?? "System1 processing failed.");
-        }
+        Console.WriteLine("JSON message published to json-queue.");
 
         return _ackFactory.Create(
-       messageId,
-       messageType,
-       "AA",
-       system1Result.Message);
+              messageId,
+              messageType,
+                 "AA",
+             "Message accepted by Middleware and queued for System1.");
     }
 
 
-    public string GetDestination(string messageType)
-    {
-        return messageType switch
-        {
-            "ADT^A01" => "/api/Patients/from-hl7",
-            "ADT^A02" => "/api/Patients/transfer/from-hl7",
-            "ADT^A04" => "/api/Patients/register/from-hl7",
-            "ADT^A03" => "/api/Patients/discharge/from-hl7",
-            "ADT^A06" => "/api/Patients/change-class/from-hl7",
-            "ADT^A07" => "/api/Patients/change-class-to-outpatient/from-hl7",
-            "ADT^A11" => "/api/Patients/cancel-admission/from-hl7",
-            "ADT^A12" => "/api/Patients/cancel-transfer/from-hl7",
-            "ADT^A13" => "/api/Patients/cancel-discharge/from-hl7",
-            "ADT^A08" => "/api/Patients/update/from-hl7",
-            "ORM^O01" => "/api/Orders/from-hl7",
-            "ORU^R01" => "/api/Results/from-hl7",
+    //public string GetDestination(string messageType)
+    //{
+    //    return messageType switch
+    //    {
+    //        "ADT^A01" => "/api/Patients/from-hl7",
+    //        "ADT^A02" => "/api/Patients/transfer/from-hl7",
+    //        "ADT^A04" => "/api/Patients/register/from-hl7",
+    //        "ADT^A03" => "/api/Patients/discharge/from-hl7",
+    //        "ADT^A06" => "/api/Patients/change-class/from-hl7",
+    //        "ADT^A07" => "/api/Patients/change-class-to-outpatient/from-hl7",
+    //        "ADT^A11" => "/api/Patients/cancel-admission/from-hl7",
+    //        "ADT^A12" => "/api/Patients/cancel-transfer/from-hl7",
+    //        "ADT^A13" => "/api/Patients/cancel-discharge/from-hl7",
+    //        "ADT^A08" => "/api/Patients/update/from-hl7",
+    //        "ORM^O01" => "/api/Orders/from-hl7",
+    //        "ORU^R01" => "/api/Results/from-hl7",
 
-            _ => throw new NotSupportedException(
-                $"Message type {messageType} is not supported.")
-        };
-    }
+    //        _ => throw new NotSupportedException(
+    //            $"Message type {messageType} is not supported.")
+    //    };
+    //}
 }
