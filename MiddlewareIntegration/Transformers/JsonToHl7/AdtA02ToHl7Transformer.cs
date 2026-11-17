@@ -1,37 +1,32 @@
-﻿using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA02ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA02ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA02>
 {
-    public string MessageType => "ADT^A02";
+    public override string MessageType => "ADT^A02";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA02 canonical)
     {
-        // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<TransferPatientPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid transfer request.");
+        // 1. Validate transfer information.
+        ValidateTransfer(canonical);
 
-        ArgumentNullException.ThrowIfNull(request.NewLocation);
-
-        // 2. Validate transfer information
-        ValidateTransfer(request);
-
-        // 3. Create an ADT_A02 message
+        // 2. Create an ADT_A02 message.
         var message = new ADT_A02();
 
-        // 4. Populate HL7 segments
-        SetMessageHeader(message, request.MessageId);
-        SetEventInformation(message, request.TransferDate);
-        SetPatientIdentification(message, request.SourcePatientId);
-        SetPatientVisit(message, request);
+        // 3. Populate HL7 segments.
+        SetMessageHeader(message, canonical.MessageId);
+        SetEventInformation(message, canonical.TransferDate);
+        SetPatientIdentification(message, canonical.SourcePatientId);
+        SetPatientVisit(message, canonical);
 
-        // 5. Convert HL7 message object into HL7 text
+        // 4. Convert HL7 message object into HL7 text.
         var hl7 = new PipeParser().Encode(message);
 
         Console.WriteLine("Message : " + hl7);
@@ -106,7 +101,7 @@ public class AdtA02ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     private static void SetPatientVisit(
         ADT_A02 message,
-        TransferPatientPayloadDto transfer)
+        CanonicalAdtA02 transfer)
     {
         var pv1 = message.PV1;
 
@@ -121,13 +116,13 @@ public class AdtA02ToHl7Transformer : IJsonToHl7Transformer
         var newLocation = pv1.AssignedPatientLocation;
 
         newLocation.PointOfCare.Value =
-            transfer.NewLocation.DepartmentCode;
+            transfer.DepartmentCode;
 
         newLocation.Room.Value =
-            transfer.NewLocation.RoomNumber;
+            transfer.RoomNumber;
 
         newLocation.Bed.Value =
-            transfer.NewLocation.BedNumber;
+            transfer.BedNumber;
 
         // PV1-19: Visit Number
         pv1.VisitNumber.IDNumber.Value =
@@ -138,30 +133,27 @@ public class AdtA02ToHl7Transformer : IJsonToHl7Transformer
     // Validation
     // ==========================================
     private static void ValidateTransfer(
-        TransferPatientPayloadDto request)
+        CanonicalAdtA02 transfer)
     {
-        if (string.IsNullOrWhiteSpace(request.MessageId))
+        if (string.IsNullOrWhiteSpace(transfer.MessageId))
             throw new ArgumentException("Message ID is required.");
 
-        if (string.IsNullOrWhiteSpace(request.SourcePatientId))
+        if (string.IsNullOrWhiteSpace(transfer.SourcePatientId))
             throw new ArgumentException("Patient ID is required.");
 
-        if (string.IsNullOrWhiteSpace(request.VisitNumber))
+        if (string.IsNullOrWhiteSpace(transfer.VisitNumber))
             throw new ArgumentException("Visit number is required.");
 
-        if (request.TransferDate == default)
+        if (transfer.TransferDate == default)
             throw new ArgumentException("Transfer date is required.");
 
-        if (string.IsNullOrWhiteSpace(
-            request.NewLocation.DepartmentCode))
+        if (string.IsNullOrWhiteSpace(transfer.DepartmentCode))
             throw new ArgumentException("Department code is required.");
 
-        if (string.IsNullOrWhiteSpace(
-            request.NewLocation.RoomNumber))
+        if (string.IsNullOrWhiteSpace(transfer.RoomNumber))
             throw new ArgumentException("Room number is required.");
 
-        if (string.IsNullOrWhiteSpace(
-            request.NewLocation.BedNumber))
+        if (string.IsNullOrWhiteSpace(transfer.BedNumber))
             throw new ArgumentException("Bed number is required.");
     }
 }

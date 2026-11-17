@@ -1,0 +1,23 @@
+﻿{
+  "SourceSystem": "System1",
+  "MessageType": "ADT^A13",
+  "Direction": "JSON_TO_HL7",
+  "Fields": [
+    {
+      "SourceField": "messageId",
+      "DestinationField": "MessageId"
+    },
+    {
+      "SourceField": "sourcePatientId",
+      "DestinationField": "SourcePatientId"
+    },
+    {
+      "SourceField": "visitNumber",
+      "DestinationField": "VisitNumber"
+    },
+    {
+      "SourceField": "cancelDate",
+      "DestinationField": "CancelDate"
+    }
+  ]
+}

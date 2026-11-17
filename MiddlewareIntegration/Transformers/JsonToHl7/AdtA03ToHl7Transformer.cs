@@ -1,35 +1,32 @@
-﻿using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA03ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA03ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA03>
 {
-    public string MessageType => "ADT^A03";
+    public override string MessageType => "ADT^A03";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA03 canonical)
     {
-        // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<DischargePatientPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid discharge request.");
+        // 1. Validate discharge information.
+        ValidateDischarge(canonical);
 
-        // 2. Validate discharge information
-        ValidateDischarge(request);
-
-        // 3. Create an ADT_A03 message
+        // 2. Create an ADT_A03 message.
         var message = new ADT_A03();
 
-        // 4. Populate HL7 segments
-        SetMessageHeader(message, request.MessageId);
-        SetEventInformation(message, request.DischargeDate);
-        SetPatientIdentification(message, request.SourcePatientId);
-        SetPatientVisit(message, request);
+        // 3. Populate HL7 segments.
+        SetMessageHeader(message, canonical.MessageId);
+        SetEventInformation(message, canonical.DischargeDate);
+        SetPatientIdentification(message, canonical.SourcePatientId);
+        SetPatientVisit(message, canonical);
 
-        // 5. Convert HL7 message object into HL7 text
+        // 4. Convert HL7 message object into HL7 text.
         var hl7 = new PipeParser().Encode(message);
 
         Console.WriteLine("Message : " + hl7);
@@ -104,7 +101,7 @@ public class AdtA03ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     private static void SetPatientVisit(
         ADT_A03 message,
-        DischargePatientPayloadDto discharge)
+        CanonicalAdtA03 discharge)
     {
         var pv1 = message.PV1;
 
@@ -124,18 +121,18 @@ public class AdtA03ToHl7Transformer : IJsonToHl7Transformer
     // Validation
     // ==========================================
     private static void ValidateDischarge(
-        DischargePatientPayloadDto request)
+        CanonicalAdtA03 discharge)
     {
-        if (string.IsNullOrWhiteSpace(request.MessageId))
+        if (string.IsNullOrWhiteSpace(discharge.MessageId))
             throw new ArgumentException("Message ID is required.");
 
-        if (string.IsNullOrWhiteSpace(request.SourcePatientId))
+        if (string.IsNullOrWhiteSpace(discharge.SourcePatientId))
             throw new ArgumentException("Patient ID is required.");
 
-        if (string.IsNullOrWhiteSpace(request.VisitNumber))
+        if (string.IsNullOrWhiteSpace(discharge.VisitNumber))
             throw new ArgumentException("Visit number is required.");
 
-        if (request.DischargeDate == default)
+        if (discharge.DischargeDate == default)
             throw new ArgumentException("Discharge date is required.");
     }
 }

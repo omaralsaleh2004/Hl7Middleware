@@ -1,0 +1,23 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A12",
+  "direction": "Inbound",
+  "fields": [
+    {
+      "sourceField": "messageId",
+      "destinationField": "MessageId"
+    },
+    {
+      "sourceField": "sourcePatientId",
+      "destinationField": "SourcePatientId"
+    },
+    {
+      "sourceField": "visitNumber",
+      "destinationField": "VisitNumber"
+    },
+    {
+      "sourceField": "cancelDate",
+      "destinationField": "CancelDate"
+    }
+  ]
+}

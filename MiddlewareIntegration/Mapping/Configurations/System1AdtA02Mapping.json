@@ -1,0 +1,35 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A02",
+  "direction": "Inbound",
+  "fields": [
+    {
+      "sourceField": "messageId",
+      "destinationField": "MessageId"
+    },
+    {
+      "sourceField": "sourcePatientId",
+      "destinationField": "SourcePatientId"
+    },
+    {
+      "sourceField": "transferDate",
+      "destinationField": "TransferDate"
+    },
+    {
+      "sourceField": "newLocation.departmentCode",
+      "destinationField": "DepartmentCode"
+    },
+    {
+      "sourceField": "newLocation.roomNumber",
+      "destinationField": "RoomNumber"
+    },
+    {
+      "sourceField": "newLocation.bedNumber",
+      "destinationField": "BedNumber"
+    },
+    {
+      "sourceField": "visitNumber",
+      "destinationField": "VisitNumber"
+    }
+  ]
+}

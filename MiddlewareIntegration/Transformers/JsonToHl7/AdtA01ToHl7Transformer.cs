@@ -1,38 +1,29 @@
 ﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
 using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA01ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA01>
 {
-    public string MessageType => "ADT^A01";
+    public override string MessageType => "ADT^A01";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA01 canonical)
     {
-        // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<AdmitPatientPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid admission request.");
+        ValidateAdmission(canonical);
 
-        ArgumentNullException.ThrowIfNull(request.Admission);
-
-        // 2. Validate admission information
-        ValidateAdmission(request);
-
-        // 3. Create an ADT_A01 message
         var message = new ADT_A01();
 
-        // 4. Populate HL7 segments
-        SetMessageHeader(message, request.MessageId);
+        SetMessageHeader(message, canonical.MessageId);
         SetEventInformation(message);
-        SetPatientIdentification(message, request.Admission.SourcePatientId);
-        SetPatientVisit(message, request.Admission);
+        SetPatientIdentification(message, canonical.SourcePatientId);
+        SetPatientVisit(message, canonical);
 
-        // 5. Convert HL7 message object into HL7 text
         var hl7 = new PipeParser().Encode(message);
 
         Console.WriteLine("Message : " + hl7);
@@ -91,10 +82,8 @@ public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
     {
         var pid = message.PID;
 
-        // PID-1: Set ID
         pid.SetIDPID.Value = "1";
 
-        // PID-3: Patient Identifier
         pid.GetPatientIdentifierList(0).IDNumber.Value =
             sourcePatientId;
     }
@@ -104,11 +93,10 @@ public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     private static void SetPatientVisit(
         ADT_A01 message,
-        AdmissionDto admission)
+        CanonicalAdtA01 admission)
     {
         var pv1 = message.PV1;
 
-        // PV1-1: Set ID
         pv1.SetIDPV1.Value = "1";
 
         // PV1-2: Patient Class
@@ -127,8 +115,12 @@ public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
         var location = pv1.AssignedPatientLocation;
 
         location.PointOfCare.Value = admission.DepartmentCode;
-        location.Room.Value = admission.RoomNumber;
-        location.Bed.Value = admission.BedNumber;
+
+        if (!string.IsNullOrWhiteSpace(admission.RoomNumber))
+            location.Room.Value = admission.RoomNumber;
+
+        if (!string.IsNullOrWhiteSpace(admission.BedNumber))
+            location.Bed.Value = admission.BedNumber;
 
         // PV1-7: Attending Doctor
         if (!string.IsNullOrWhiteSpace(admission.DoctorExternalId))
@@ -138,11 +130,9 @@ public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
         }
 
         // PV1-19: Visit Number
-        // Use a unique admission/encounter identifier here
-        // when your DTO and interface specification provide one.
+        pv1.VisitNumber.IDNumber.Value =
+            admission.VisitNumber;
 
-
-        pv1.VisitNumber.IDNumber.Value = admission.VisitNumber;
         // PV1-44: Admit Date/Time
         pv1.AdmitDateTime.Time.Value =
             admission.AdmissionDate.ToString("yyyyMMddHHmmss");
@@ -152,18 +142,25 @@ public class AdtA01ToHl7Transformer : IJsonToHl7Transformer
     // Validation
     // ==========================================
     private static void ValidateAdmission(
-        AdmitPatientPayloadDto request)
+        CanonicalAdtA01 admission)
     {
-        if (string.IsNullOrWhiteSpace(request.MessageId))
+        if (string.IsNullOrWhiteSpace(admission.MessageId))
             throw new ArgumentException("Message ID is required.");
 
-        if (string.IsNullOrWhiteSpace(request.Admission.SourcePatientId))
+        if (string.IsNullOrWhiteSpace(admission.SourcePatientId))
             throw new ArgumentException("Patient ID is required.");
 
-        if (request.Admission.AdmissionDate == default)
+        if (admission.AdmissionDate == default)
             throw new ArgumentException("Admission date is required.");
 
-        if (string.IsNullOrWhiteSpace(request.Admission.DepartmentCode))
+        if (string.IsNullOrWhiteSpace(admission.DepartmentCode))
             throw new ArgumentException("Department code is required.");
+
+        if (!Enum.IsDefined(typeof(PatientClass), admission.PatientClass))
+            throw new ArgumentException(
+                $"Unsupported patient class: {admission.PatientClass}");
+
+        if (string.IsNullOrWhiteSpace(admission.VisitNumber))
+            throw new ArgumentException("Visit number is required.");
     }
 }

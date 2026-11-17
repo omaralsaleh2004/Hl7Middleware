@@ -36,15 +36,20 @@ public class IntegrationEngine
     }
 
     // System 1 JSON → System 2 HL7
+
+    // System 1 JSON → System 2 HL7
     public async Task<IntegrationResponseDto> ProcessJsonAsync(
-       string messageType,
-       JsonElement payload)
+        string sourceSystem,
+        string messageType,
+        JsonElement payload)
     {
         Console.WriteLine("Payload: " + payload);
 
-        // 1. Transform JSON into HL7.
-        var hl7Message =
-            _router.TransformJsonToHl7(messageType, payload);
+        // 1. Transform JSON into HL7 using the source-specific mapping.
+        var hl7Message = _router.TransformJsonToHl7(
+            sourceSystem,
+            messageType,
+            payload);
 
         // 2. Publish HL7 to RabbitMQ.
         await _publisher.PublishAsync(
@@ -62,6 +67,7 @@ public class IntegrationEngine
             AckCode = ""
         };
     }
+
 
     // System 2 HL7 → System 1 JSON
     public async Task<string> ProcessHl7Async(

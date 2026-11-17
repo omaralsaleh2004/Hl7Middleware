@@ -1,24 +1,22 @@
-﻿using System.Text.Json;
-using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA11ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA11ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA11>
 {
-    public string MessageType => "ADT^A11";
+    public override string MessageType => "ADT^A11";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA11 request)
     {
-        var request = json.Deserialize<CancelVisitPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid admission cancellation request.");
-
         ValidateCancellation(request);
 
-        // A11 uses the ADT_A09 message structure in HL7 v2.5.1.
+        // A11 uses ADT_A09 in HL7 v2.5.1.
         var message = new ADT_A09();
 
         SetMessageHeader(message, request.MessageId);
@@ -26,12 +24,7 @@ public class AdtA11ToHl7Transformer : IJsonToHl7Transformer
         SetPatientIdentification(message, request);
         SetVisitInformation(message, request);
 
-        var hl7 = new PipeParser().Encode(message);
-
-        Console.WriteLine("ADT^A11 Message:");
-        Console.WriteLine(hl7);
-
-        return hl7;
+        return new PipeParser().Encode(message);
     }
 
     private static void SetMessageHeader(
@@ -63,7 +56,7 @@ public class AdtA11ToHl7Transformer : IJsonToHl7Transformer
 
     private static void SetEventInformation(
         ADT_A09 message,
-        CancelVisitPayloadDto request)
+        CanonicalAdtA11 request)
     {
         message.EVN.EventTypeCode.Value = "A11";
 
@@ -73,28 +66,26 @@ public class AdtA11ToHl7Transformer : IJsonToHl7Transformer
 
     private static void SetPatientIdentification(
         ADT_A09 message,
-        CancelVisitPayloadDto request)
+        CanonicalAdtA11 request)
     {
         var pid = message.PID;
 
         pid.SetIDPID.Value = "1";
 
-        // PID-3: Patient Identifier
         pid.GetPatientIdentifierList(0).IDNumber.Value =
             request.SourcePatientId;
     }
 
     private static void SetVisitInformation(
         ADT_A09 message,
-        CancelVisitPayloadDto request)
+        CanonicalAdtA11 request)
     {
-        // PV1-19: Visit Number
         message.PV1.VisitNumber.IDNumber.Value =
             request.VisitNumber;
     }
 
     private static void ValidateCancellation(
-        CancelVisitPayloadDto request)
+        CanonicalAdtA11 request)
     {
         if (string.IsNullOrWhiteSpace(request.MessageId))
             throw new ArgumentException("Message ID is required.");

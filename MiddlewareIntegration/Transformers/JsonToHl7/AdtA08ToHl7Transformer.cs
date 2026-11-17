@@ -1,36 +1,29 @@
-﻿using System.Text.Json;
-using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA08ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA08ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA08>
 {
-    public string MessageType => "ADT^A08";
+    public override string MessageType => "ADT^A08";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA08 request)
     {
-        var request = json.Deserialize<UpdatePatientPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid patient update request.");
-
         ValidateUpdate(request);
 
-        // A08 uses the ADT_A01 message structure in HL7 v2.5.1.
+        // A08 uses the ADT_A01 structure in HL7 v2.5.1.
         var message = new ADT_A01();
 
         SetMessageHeader(message, request.MessageId);
         SetEventInformation(message);
         SetPatientIdentification(message, request);
 
-        var hl7 = new PipeParser().Encode(message);
-
-        Console.WriteLine("ADT^A08 Message:");
-        Console.WriteLine(hl7);
-
-        return hl7;
+        return new PipeParser().Encode(message);
     }
 
     private static void SetMessageHeader(
@@ -70,10 +63,11 @@ public class AdtA08ToHl7Transformer : IJsonToHl7Transformer
 
     private static void SetPatientIdentification(
         ADT_A01 message,
-        UpdatePatientPayloadDto request)
+        CanonicalAdtA08 request)
     {
         var pid = message.PID;
 
+        // PID-1: Set ID
         pid.SetIDPID.Value = "1";
 
         // PID-3: Patient Identifier
@@ -91,23 +85,26 @@ public class AdtA08ToHl7Transformer : IJsonToHl7Transformer
             request.DateOfBirth.ToString("yyyyMMdd");
 
         // PID-8: Administrative Sex
-        pid.AdministrativeSex.Value = request.Gender.ToLowerInvariant() switch
-        {
-            "male" => "M",
-            "female" => "F",
-            _ => "U"
-        };
+        pid.AdministrativeSex.Value =
+            request.Gender.ToLowerInvariant() switch
+            {
+                "male" => "M",
+                "female" => "F",
+                _ => "U"
+            };
 
         // PID-11: Patient Address
         pid.GetPatientAddress(0)
-            .StreetAddress.StreetOrMailingAddress.Value = request.Address;
+            .StreetAddress.StreetOrMailingAddress.Value =
+                request.Address;
 
         // PID-13: Home Phone Number
         pid.GetPhoneNumberHome(0).TelephoneNumber.Value =
             request.PhoneNumber;
     }
 
-    private static void ValidateUpdate(UpdatePatientPayloadDto request)
+    private static void ValidateUpdate(
+        CanonicalAdtA08 request)
     {
         if (string.IsNullOrWhiteSpace(request.MessageId))
             throw new ArgumentException("Message ID is required.");

@@ -1,45 +1,31 @@
-﻿using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA06ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA06ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA06>
 {
-    public string MessageType => "ADT^A06";
+    public override string MessageType => "ADT^A06";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA06 request)
     {
-        // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<ChangePatientClassPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web))
-            ?? throw new ArgumentException("Invalid patient class change request.");
-
-        // 2. Validate request information
         ValidateRequest(request);
 
-        // 3. Create an ADT_A06 message
         var message = new ADT_A06();
 
-        // 4. Populate HL7 segments
         SetMessageHeader(message, request.MessageId);
         SetEventInformation(message, request.ChangeDate);
         SetPatientIdentification(message, request.SourcePatientId);
         SetPatientVisit(message, request);
 
-        // 5. Convert HL7 message object into HL7 text
-        var hl7 = new PipeParser().Encode(message);
-
-        Console.WriteLine("Message : " + hl7);
-
-        return hl7;
+        return new PipeParser().Encode(message);
     }
 
-    // ==========================================
-    // MSH - Message Header
-    // ==========================================
     private static void SetMessageHeader(
         ADT_A06 message,
         string messageId)
@@ -68,9 +54,6 @@ public class AdtA06ToHl7Transformer : IJsonToHl7Transformer
         msh.VersionID.VersionID.Value = "2.5.1";
     }
 
-    // ==========================================
-    // EVN - Event Information
-    // ==========================================
     private static void SetEventInformation(
         ADT_A06 message,
         DateTime changeDate)
@@ -81,61 +64,40 @@ public class AdtA06ToHl7Transformer : IJsonToHl7Transformer
             changeDate.ToString("yyyyMMddHHmmss");
     }
 
-    // ==========================================
-    // PID - Patient Identification
-    // ==========================================
     private static void SetPatientIdentification(
         ADT_A06 message,
         string sourcePatientId)
     {
         var pid = message.PID;
 
-        // PID-1: Set ID
         pid.SetIDPID.Value = "1";
 
-        // PID-3: Patient Identifier
         pid.GetPatientIdentifierList(0).IDNumber.Value =
             sourcePatientId;
     }
 
-    // ==========================================
-    // PV1 - Patient Visit Information
-    // ==========================================
     private static void SetPatientVisit(
         ADT_A06 message,
-        ChangePatientClassPayloadDto request)
+        CanonicalAdtA06 request)
     {
         var pv1 = message.PV1;
 
-        // PV1-1: Set ID
         pv1.SetIDPV1.Value = "1";
 
-        // PV1-2: Patient Class
-        // A06 changes the patient from outpatient to inpatient.
+        // A06 changes the patient class to inpatient.
         pv1.PatientClass.Value = "I";
 
-        // PV1-3: Assigned Patient Location
         var location = pv1.AssignedPatientLocation;
 
-        location.PointOfCare.Value =
-            request.NewLocation.DepartmentCode;
+        location.PointOfCare.Value = request.DepartmentCode;
+        location.Room.Value = request.RoomNumber;
+        location.Bed.Value = request.BedNumber;
 
-        location.Room.Value =
-            request.NewLocation.RoomNumber;
-
-        location.Bed.Value =
-            request.NewLocation.BedNumber;
-
-        // PV1-19: Visit Number
-        pv1.VisitNumber.IDNumber.Value =
-            request.VisitNumber;
+        pv1.VisitNumber.IDNumber.Value = request.VisitNumber;
     }
 
-    // ==========================================
-    // Validation
-    // ==========================================
     private static void ValidateRequest(
-        ChangePatientClassPayloadDto request)
+        CanonicalAdtA06 request)
     {
         if (string.IsNullOrWhiteSpace(request.MessageId))
             throw new ArgumentException("Message ID is required.");
@@ -149,16 +111,13 @@ public class AdtA06ToHl7Transformer : IJsonToHl7Transformer
         if (request.ChangeDate == default)
             throw new ArgumentException("Change date is required.");
 
-        if (request.NewLocation == null)
-            throw new ArgumentException("New location is required.");
-
-        if (string.IsNullOrWhiteSpace(request.NewLocation.DepartmentCode))
+        if (string.IsNullOrWhiteSpace(request.DepartmentCode))
             throw new ArgumentException("Department code is required.");
 
-        if (string.IsNullOrWhiteSpace(request.NewLocation.RoomNumber))
+        if (string.IsNullOrWhiteSpace(request.RoomNumber))
             throw new ArgumentException("Room number is required.");
 
-        if (string.IsNullOrWhiteSpace(request.NewLocation.BedNumber))
+        if (string.IsNullOrWhiteSpace(request.BedNumber))
             throw new ArgumentException("Bed number is required.");
     }
 }

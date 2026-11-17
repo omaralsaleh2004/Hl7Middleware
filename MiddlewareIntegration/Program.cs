@@ -1,13 +1,16 @@
+using MiddlewareIntegration.CanonicalModels.ADT;
 using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Engine;
 using MiddlewareIntegration.Factories;
+using MiddlewareIntegration.Mapping;
 using MiddlewareIntegration.Messaging;
 using MiddlewareIntegration.Transformers.ADT;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
 using MiddlewareIntegration.Transformers.Hl7ToJson.ADT;
 using MiddlewareIntegration.Transformers.Interfaces;
 using MiddlewareIntegration.Transformers.JsonToHl7;
+using System.Text.Json;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
@@ -83,6 +86,9 @@ builder.Services.AddScoped<Hl7AckFactory>();
 
 builder.Services.AddSingleton<RabbitMqConnection>();
 builder.Services.AddSingleton<RabbitMqPublisher>();
+
+builder.Services.AddScoped<JsonMappingEngine>();
+builder.Services.AddScoped<MappingConfigurationLoader>();
 
 var app = builder.Build();
 

@@ -1,39 +1,30 @@
 ﻿
+using MiddlewareIntegration.CanonicalModels.ADT;
 using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA04ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA04>
 {
-    public string MessageType => "ADT^A04";
+    public override string MessageType => "ADT^A04";
 
-    public string Transform(JsonElement json)
+    protected override string TransformCanonical(
+        CanonicalAdtA04 canonical)
     {
-        // 1. Deserialize JSON into our DTO
-        var request = json.Deserialize<IntegrationRequestDto>(
-      new JsonSerializerOptions(JsonSerializerDefaults.Web))
-      ?? throw new ArgumentException("Invalid payload.");
+        ValidatePatient(canonical);
 
-        ArgumentNullException.ThrowIfNull(request.Patient);
-
-        // 2. Validate patient information
-        ValidatePatient(request.Patient);
-
-        // 3. Create an ADT_A01 message structure
-        // A04 uses ADT_A01 structure in HL7 v2.5.1
+        // A04 uses ADT_A01 structure in HL7 v2.5.1.
         var message = new ADT_A01();
 
-        // 4. Populate HL7 segments
-        SetMessageHeader(message, request.MessageId);
+        SetMessageHeader(message, canonical.MessageId);
         SetEventInformation(message);
-        SetPatientInformation(message, request.Patient);
-        SetPatientVisit(message, request.Patient);
+        SetPatientInformation(message, canonical);
+        SetPatientVisit(message, canonical);
 
-        // 5. Convert HL7 message object into HL7 text
         var parser = new PipeParser();
         var hl7Message = parser.Encode(message);
 
@@ -92,7 +83,7 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     private static void SetPatientInformation(
         ADT_A01 message,
-        PatientPayloadDto patient)
+        CanonicalAdtA04 patient)
     {
         var pid = message.PID;
 
@@ -145,7 +136,7 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     private static void SetPatientVisit(
         ADT_A01 message,
-        PatientPayloadDto patient)
+        CanonicalAdtA04 patient)
     {
         var pv1 = message.PV1;
 
@@ -156,8 +147,8 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
         // A04 supports outpatient or emergency registration.
         pv1.PatientClass.Value = patient.PatientClass switch
         {
-            "OutPatient" => "O",
-            "Emergency" => "E",
+            PatientClass.OutPatient => "O",
+            PatientClass.Emergency => "E",
 
             _ => throw new ArgumentException(
                 $"A04 supports OutPatient or Emergency. Received: {patient.PatientClass}")
@@ -201,7 +192,7 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
     // ==========================================
     // Validation
     // ==========================================
-    private static void ValidatePatient(PatientPayloadDto patient)
+    private static void ValidatePatient(CanonicalAdtA04 patient)
     {
         if (string.IsNullOrWhiteSpace(patient.SourcePatientId))
             throw new ArgumentException("Patient ID is required.");
@@ -212,11 +203,14 @@ public class AdtA04ToHl7Transformer : IJsonToHl7Transformer
         if (string.IsNullOrWhiteSpace(patient.LastName))
             throw new ArgumentException("Last name is required.");
 
-        if (string.IsNullOrWhiteSpace(patient.PatientClass))
-            throw new ArgumentException("Patient class is required.");
+        if (!Enum.IsDefined(typeof(PatientClass), patient.PatientClass))
+        {
+            throw new ArgumentException(
+                $"Unsupported patient class: {patient.PatientClass}");
+        }
 
-        if (patient.PatientClass != "OutPatient" &&
-            patient.PatientClass != "Emergency")
+        if (patient.PatientClass != PatientClass.OutPatient &&
+            patient.PatientClass != PatientClass.Emergency)
         {
             throw new ArgumentException(
                 "A04 supports only OutPatient or Emergency.");

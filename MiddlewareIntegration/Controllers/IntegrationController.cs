@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+﻿
 using Microsoft.AspNetCore.Mvc;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Engine;
@@ -6,7 +6,6 @@ using MiddlewareIntegration.Factories;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Segment;
 using System.Text.Json;
-using System1Integration.Dto;
 
 namespace MiddlewareIntegration.Controllers;
 
@@ -21,6 +20,7 @@ public class IntegrationController : ControllerBase
         _engine = engine;
     }
 
+    // System 1 JSON → Middleware → System 2 HL7
     [HttpPost("json")]
     [Consumes("application/json")]
     [Produces("application/json")]
@@ -37,20 +37,30 @@ public class IntegrationController : ControllerBase
                 request.GetProperty("payload");
 
             if (string.IsNullOrWhiteSpace(messageType))
+            {
                 return BadRequest(new IntegrationResponseDto
                 {
-                    MessageId = payload.GetProperty("messageId").GetString() ?? "",
+                    MessageId = payload.TryGetProperty(
+                        "messageId", out var messageId)
+                            ? messageId.GetString() ?? ""
+                            : "",
+
                     Message = "Message Type was not Provided",
                     Status = IntegrationStatus.Failed,
                     AckCode = "AE"
                 });
+            }
+
+            // Identify the source system.
+            var sourceSystem = "System1";
 
             var response = await _engine.ProcessJsonAsync(
+                sourceSystem,
                 messageType,
                 payload);
 
             if (response.Status == IntegrationStatus.Pending ||
-              response.Status == IntegrationStatus.Completed)
+                response.Status == IntegrationStatus.Completed)
             {
                 return Ok(response);
             }
@@ -61,19 +71,17 @@ public class IntegrationController : ControllerBase
         }
         catch (Exception ex)
         {
-            return BadRequest(
-                new IntegrationResponseDto
-                {
-
-                    MessageId = "",
-                    Message = ex.Message,
-                    Status = IntegrationStatus.Failed,
-                    AckCode = "AE"
-                });
+            return BadRequest(new IntegrationResponseDto
+            {
+                MessageId = "",
+                Message = ex.Message,
+                Status = IntegrationStatus.Failed,
+                AckCode = "AE"
+            });
         }
-
     }
-    // HL7 → JSON
+
+    // System 2 HL7 → Middleware → System 1 JSON
     [HttpPost("hl7")]
     [Consumes("text/plain")]
     public async Task<IActionResult> ReceiveHl7()
@@ -89,27 +97,29 @@ public class IntegrationController : ControllerBase
         var messageId = msh.MessageControlID.Value;
 
         var messageType =
-    $"{msh.MessageType.MessageCode.Value}^" +
-    $"{msh.MessageType.TriggerEvent.Value}";
+            $"{msh.MessageType.MessageCode.Value}^" +
+            $"{msh.MessageType.TriggerEvent.Value}";
+
         try
         {
             if (string.IsNullOrWhiteSpace(hl7Message))
                 return BadRequest("HL7 message is required.");
-            var ack =
-                await _engine.ProcessHl7Async(hl7Message);
+
+            var ack = await _engine.ProcessHl7Async(hl7Message);
 
             Console.WriteLine("ACK: " + ack);
+
             return Content(ack, "text/plain");
         }
         catch (Exception ex)
         {
             Hl7AckFactory factory = new Hl7AckFactory();
+
             var errorAck = factory.Create(
                 messageId,
-                 messageType,
-                 "AE",
-                 ex.Message
-                );
+                messageType,
+                "AE",
+                ex.Message);
 
             return Content(errorAck, "text/plain");
         }

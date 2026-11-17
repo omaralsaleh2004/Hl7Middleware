@@ -1,32 +1,26 @@
 ﻿
-using MiddlewareIntegration.Dto;
-using MiddlewareIntegration.Transformers.Interfaces;
+using System.Globalization;
+using MiddlewareIntegration.CanonicalModels.ADT;
+using MiddlewareIntegration.Transformers;
 using NHapi.Base.Parser;
 using NHapi.Model.V251.Message;
-using System.Globalization;
-using System.Text.Json;
 
 namespace MiddlewareIntegration.Transformers.JsonToHl7;
 
-public class AdtA13ToHl7Transformer : IJsonToHl7Transformer
+public class AdtA13ToHl7Transformer
+    : JsonToHl7Transformer<CanonicalAdtA13>
 {
-    public string MessageType => "ADT^A13";
+    public override string MessageType => "ADT^A13";
 
-    public string Transform(JsonElement payload)
+    protected override string TransformCanonical(
+        CanonicalAdtA13 request)
     {
-        var request = payload.Deserialize<CancelVisitPayloadDto>(
-            new JsonSerializerOptions(JsonSerializerDefaults.Web));
-
-        if (request == null)
-            throw new InvalidOperationException(
-                "Invalid ADT A13 payload.");
-
         ValidateCancellation(request);
 
-        // 1. Create ADT_A01 message.
+        // A13 uses ADT_A01 in HL7 v2.5.1.
         var adt = new ADT_A01();
 
-        // 2. Populate MSH.
+        // MSH
         adt.MSH.SendingApplication.NamespaceID.Value = "Middleware";
         adt.MSH.SendingFacility.NamespaceID.Value = "Integration";
 
@@ -41,31 +35,29 @@ public class AdtA13ToHl7Transformer : IJsonToHl7Transformer
         adt.MSH.ProcessingID.ProcessingID.Value = "P";
         adt.MSH.VersionID.VersionID.Value = "2.5.1";
 
-        // 3. Populate EVN.
+        // EVN
         adt.EVN.EventTypeCode.Value = "A13";
+
         adt.EVN.RecordedDateTime.Time.Value =
             request.CancelDate.ToString(
                 "yyyyMMddHHmmss",
                 CultureInfo.InvariantCulture);
 
-        // 4. Populate PID.
+        // PID
         adt.PID.GetPatientIdentifierList(0).IDNumber.Value =
             request.SourcePatientId;
 
-        // 5. Populate PV1.
+        // PV1
         adt.PV1.PatientClass.Value = "I";
 
         adt.PV1.VisitNumber.IDNumber.Value =
             request.VisitNumber;
 
-        // 6. Encode HL7 message.
-        var parser = new PipeParser();
-
-        return parser.Encode(adt);
+        return new PipeParser().Encode(adt);
     }
 
     private static void ValidateCancellation(
-        CancelVisitPayloadDto request)
+        CanonicalAdtA13 request)
     {
         if (string.IsNullOrWhiteSpace(request.MessageId))
             throw new InvalidOperationException(

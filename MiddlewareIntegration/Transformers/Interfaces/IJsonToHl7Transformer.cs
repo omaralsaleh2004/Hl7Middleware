@@ -1,11 +1,15 @@
 ﻿using System.Text.Json;
+using MiddlewareIntegration.Mapping;
+using MiddlewareIntegration.Mapping.Models;
 
-namespace MiddlewareIntegration.Transformers.Interfaces
+namespace MiddlewareIntegration.Transformers.Interfaces;
+
+public interface IJsonToHl7Transformer
 {
-    public interface IJsonToHl7Transformer
-    {
-        string MessageType { get; }
+    string MessageType { get; }
 
-        string Transform(JsonElement json);
-    }
+    string Transform(
+        JsonElement json,
+        MappingConfiguration configuration,
+        JsonMappingEngine mappingEngine);
 }

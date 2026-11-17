@@ -1,0 +1,39 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A08",
+  "direction": "Inbound",
+  "fields": [
+    {
+      "sourceField": "messageId",
+      "destinationField": "MessageId"
+    },
+    {
+      "sourceField": "sourcePatientId",
+      "destinationField": "SourcePatientId"
+    },
+    {
+      "sourceField": "firstName",
+      "destinationField": "FirstName"
+    },
+    {
+      "sourceField": "lastName",
+      "destinationField": "LastName"
+    },
+    {
+      "sourceField": "dateOfBirth",
+      "destinationField": "DateOfBirth"
+    },
+    {
+      "sourceField": "gender",
+      "destinationField": "Gender"
+    },
+    {
+      "sourceField": "address",
+      "destinationField": "Address"
+    },
+    {
+      "sourceField": "phoneNumber",
+      "destinationField": "PhoneNumber"
+    }
+  ]
+}
