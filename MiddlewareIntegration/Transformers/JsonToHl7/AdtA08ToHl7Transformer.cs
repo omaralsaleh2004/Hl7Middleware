@@ -80,9 +80,13 @@ public class AdtA08ToHl7Transformer
         patientName.FamilyName.Surname.Value = request.LastName;
         patientName.GivenName.Value = request.FirstName;
 
+
         // PID-7: Date of Birth
-        pid.DateTimeOfBirth.Time.Value =
-            request.DateOfBirth.ToString("yyyyMMdd");
+        if (request.DateOfBirth.HasValue)
+        {
+            pid.DateTimeOfBirth.Time.Value =
+                request.DateOfBirth.Value.ToString("yyyyMMdd");
+        }
 
         // PID-8: Administrative Sex
         pid.AdministrativeSex.Value =

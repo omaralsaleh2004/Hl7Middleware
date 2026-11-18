@@ -1,0 +1,55 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A04",
+  "direction": "Outbound",
+  "fields": [
+    {
+      "sourceField": "MessageId",
+      "destinationField": "messageId"
+    },
+    {
+      "sourceField": "SourcePatientId",
+      "destinationField": "patient.sourcePatientId"
+    },
+    {
+      "sourceField": "FirstName",
+      "destinationField": "patient.firstName"
+    },
+    {
+      "sourceField": "LastName",
+      "destinationField": "patient.lastName"
+    },
+    {
+      "sourceField": "DateOfBirth",
+      "destinationField": "patient.dateOfBirth"
+    },
+    {
+      "sourceField": "Gender",
+      "destinationField": "patient.gender"
+    },
+    {
+      "sourceField": "Address",
+      "destinationField": "patient.address"
+    },
+    {
+      "sourceField": "PhoneNumber",
+      "destinationField": "patient.phoneNumber"
+    },
+    {
+      "sourceField": "DoctorExternalId",
+      "destinationField": "patient.doctorExternalId"
+    },
+    {
+      "sourceField": "PatientClass",
+      "destinationField": "patient.patientClass"
+    },
+    {
+      "sourceField": "AssignedLocation",
+      "destinationField": "patient.assignedLocation"
+    },
+    {
+      "sourceField": "VisitNumber",
+      "destinationField": "patient.visitNumber"
+    }
+  ]
+}

@@ -11,7 +11,7 @@ public class CanonicalAdtA08
 
     public string LastName { get; set; } = "";
 
-    public DateOnly DateOfBirth { get; set; }
+    public DateOnly ? DateOfBirth { get; set; }
 
     public string Gender { get; set; } = "";
 

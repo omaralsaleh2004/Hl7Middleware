@@ -1,4 +1,5 @@
-﻿using MiddlewareIntegration.Communication;
+﻿
+using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Factories;
 using MiddlewareIntegration.Messaging;
@@ -36,8 +37,6 @@ public class IntegrationEngine
     }
 
     // System 1 JSON → System 2 HL7
-
-    // System 1 JSON → System 2 HL7
     public async Task<IntegrationResponseDto> ProcessJsonAsync(
         string sourceSystem,
         string messageType,
@@ -45,7 +44,7 @@ public class IntegrationEngine
     {
         Console.WriteLine("Payload: " + payload);
 
-        // 1. Transform JSON into HL7 using the source-specific mapping.
+        // 1. Transform JSON into HL7.
         var hl7Message = _router.TransformJsonToHl7(
             sourceSystem,
             messageType,
@@ -68,12 +67,11 @@ public class IntegrationEngine
         };
     }
 
-
     // System 2 HL7 → System 1 JSON
     public async Task<string> ProcessHl7Async(
         string hl7Message)
     {
-
+        // 1. Parse the incoming HL7 message.
         var parser = new PipeParser();
         var parsedMessage = parser.Parse(hl7Message);
 
@@ -81,47 +79,30 @@ public class IntegrationEngine
             parsedMessage.GetStructure("MSH");
 
         var messageId = msh.MessageControlID.Value;
+
         var messageType =
             $"{msh.MessageType.MessageCode.Value}^" +
             $"{msh.MessageType.TriggerEvent.Value}";
 
-        var json = _router.TransformHl7ToJson(hl7Message);
+        // 2. Transform HL7 → Canonical → System1 JSON.
+        var json = _router.TransformHl7ToJson(
+            "System1",
+            hl7Message);
 
-        Console.WriteLine("Josn : " + json);
+        Console.WriteLine("JSON: " + json.GetRawText());
 
+        // 3. Publish JSON to System1's queue.
         await _publisher.PublishAsync(
-          "json-queue",
-           json.GetRawText());
+            "json-queue",
+            json.GetRawText());
 
         Console.WriteLine("JSON message published to json-queue.");
 
+        // 4. Return HL7 ACK to System2.
         return _ackFactory.Create(
-              messageId,
-              messageType,
-                 "AA",
-             "Message accepted by Middleware and queued for System1.");
+            messageId,
+            messageType,
+            "AA",
+            "Message accepted by Middleware and queued for System1.");
     }
-
-
-    //public string GetDestination(string messageType)
-    //{
-    //    return messageType switch
-    //    {
-    //        "ADT^A01" => "/api/Patients/from-hl7",
-    //        "ADT^A02" => "/api/Patients/transfer/from-hl7",
-    //        "ADT^A04" => "/api/Patients/register/from-hl7",
-    //        "ADT^A03" => "/api/Patients/discharge/from-hl7",
-    //        "ADT^A06" => "/api/Patients/change-class/from-hl7",
-    //        "ADT^A07" => "/api/Patients/change-class-to-outpatient/from-hl7",
-    //        "ADT^A11" => "/api/Patients/cancel-admission/from-hl7",
-    //        "ADT^A12" => "/api/Patients/cancel-transfer/from-hl7",
-    //        "ADT^A13" => "/api/Patients/cancel-discharge/from-hl7",
-    //        "ADT^A08" => "/api/Patients/update/from-hl7",
-    //        "ORM^O01" => "/api/Orders/from-hl7",
-    //        "ORU^R01" => "/api/Results/from-hl7",
-
-    //        _ => throw new NotSupportedException(
-    //            $"Message type {messageType} is not supported.")
-    //    };
-    //}
 }

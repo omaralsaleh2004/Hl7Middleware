@@ -1,0 +1,43 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A01",
+  "direction": "Outbound",
+  "fields": [
+    {
+      "sourceField": "MessageId",
+      "destinationField": "payload.messageId"
+    },
+    {
+      "sourceField": "SourcePatientId",
+      "destinationField": "payload.admission.sourcePatientId"
+    },
+    {
+      "sourceField": "AdmissionDate",
+      "destinationField": "payload.admission.admissionDate"
+    },
+    {
+      "sourceField": "PatientClass",
+      "destinationField": "payload.admission.patientClass"
+    },
+    {
+      "sourceField": "DepartmentCode",
+      "destinationField": "payload.admission.departmentCode"
+    },
+    {
+      "sourceField": "RoomNumber",
+      "destinationField": "payload.admission.roomNumber"
+    },
+    {
+      "sourceField": "BedNumber",
+      "destinationField": "payload.admission.bedNumber"
+    },
+    {
+      "sourceField": "DoctorExternalId",
+      "destinationField": "payload.admission.doctorExternalId"
+    },
+    {
+      "sourceField": "VisitNumber",
+      "destinationField": "payload.admission.visitNumber"
+    }
+  ]
+}

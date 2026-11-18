@@ -1,0 +1,23 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A13",
+  "direction": "Outbound",
+  "fields": [
+    {
+      "sourceField": "MessageId",
+      "destinationField": "payload.messageId"
+    },
+    {
+      "sourceField": "SourcePatientId",
+      "destinationField": "payload.sourcePatientId"
+    },
+    {
+      "sourceField": "VisitNumber",
+      "destinationField": "payload.visitNumber"
+    },
+    {
+      "sourceField": "CancelDate",
+      "destinationField": "payload.cancelDate"
+    }
+  ]
+}

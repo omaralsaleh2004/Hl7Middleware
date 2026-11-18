@@ -8,6 +8,7 @@ namespace MiddlewareIntegration.Mapping;
 
 public class JsonMappingEngine
 {
+    // JSON → Canonical
     public T Map<T>(
         JsonElement source,
         MappingConfiguration configuration)
@@ -19,10 +20,10 @@ public class JsonMappingEngine
 
         foreach (var field in configuration.Fields)
         {
-            // Find the destination property in the canonical model.
             var property = destinationType.GetProperty(
                 field.DestinationField,
-                BindingFlags.Public | BindingFlags.Instance |
+                BindingFlags.Public |
+                BindingFlags.Instance |
                 BindingFlags.IgnoreCase);
 
             if (property == null || !property.CanWrite)
@@ -32,7 +33,6 @@ public class JsonMappingEngine
                     $"was not found in {destinationType.Name}.");
             }
 
-            // Find the source value using its JSON path.
             if (!TryGetJsonValue(
                     source,
                     field.SourceField,
@@ -44,9 +44,8 @@ public class JsonMappingEngine
             if (jsonValue.ValueKind == JsonValueKind.Null)
                 continue;
 
-            // Convert JSON value to the destination property type.
             var options = new JsonSerializerOptions(
-      JsonSerializerDefaults.Web);
+                JsonSerializerDefaults.Web);
 
             options.Converters.Add(new JsonStringEnumConverter());
 
@@ -61,6 +60,82 @@ public class JsonMappingEngine
         return destination;
     }
 
+    // Canonical → JSON
+    public JsonElement MapToJson(
+        object source,
+        MappingConfiguration configuration)
+    {
+        var result = new Dictionary<string, object?>();
+
+        var sourceType = source.GetType();
+
+        foreach (var field in configuration.Fields)
+        {
+            var property = sourceType.GetProperty(
+                field.SourceField,
+                BindingFlags.Public |
+                BindingFlags.Instance |
+                BindingFlags.IgnoreCase);
+
+            if (property == null)
+            {
+                var availableProperties = string.Join(
+                    ", ",
+                    sourceType.GetProperties()
+                        .Select(p => p.Name));
+
+                throw new InvalidOperationException(
+                    $"Source property '{field.SourceField}' " +
+                    $"was not found in {sourceType.Name}. " +
+                    $"Available properties: {availableProperties}");
+            }
+
+            var value = property.GetValue(source);
+
+            SetNestedValue(
+                result,
+                field.DestinationField,
+                value);
+        }
+
+        var options = new JsonSerializerOptions(
+            JsonSerializerDefaults.Web);
+
+        options.Converters.Add(new JsonStringEnumConverter());
+
+        return JsonSerializer.SerializeToElement(result, options);
+    }
+
+    // Creates nested JSON objects from destination paths.
+    private static void SetNestedValue(
+        Dictionary<string, object?> destination,
+        string path,
+        object? value)
+    {
+        var segments = path.Split('.');
+        var current = destination;
+
+        for (int i = 0; i < segments.Length - 1; i++)
+        {
+            var segment = segments[i];
+
+            if (!current.TryGetValue(segment, out var nested))
+            {
+                var newNested = new Dictionary<string, object?>();
+
+                current[segment] = newNested;
+                current = newNested;
+            }
+            else
+            {
+                current = (Dictionary<string, object?>)nested!;
+            }
+        }
+
+        current[segments[^1]] = value;
+    }
+
+    // Reads nested JSON properties using paths.
     private static bool TryGetJsonValue(
         JsonElement source,
         string path,

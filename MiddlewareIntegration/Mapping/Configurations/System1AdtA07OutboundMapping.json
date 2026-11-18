@@ -1,0 +1,35 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ADT^A07",
+  "direction": "Outbound",
+  "fields": [
+    {
+      "sourceField": "MessageId",
+      "destinationField": "payload.messageId"
+    },
+    {
+      "sourceField": "SourcePatientId",
+      "destinationField": "payload.sourcePatientId"
+    },
+    {
+      "sourceField": "VisitNumber",
+      "destinationField": "payload.visitNumber"
+    },
+    {
+      "sourceField": "ChangeDate",
+      "destinationField": "payload.changeDate"
+    },
+    {
+      "sourceField": "DepartmentCode",
+      "destinationField": "payload.newLocation.departmentCode"
+    },
+    {
+      "sourceField": "RoomNumber",
+      "destinationField": "payload.newLocation.roomNumber"
+    },
+    {
+      "sourceField": "BedNumber",
+      "destinationField": "payload.newLocation.bedNumber"
+    }
+  ]
+}

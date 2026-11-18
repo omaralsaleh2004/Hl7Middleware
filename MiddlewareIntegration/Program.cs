@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.SignalR.Protocol;
 using MiddlewareIntegration.CanonicalModels.ADT;
 using MiddlewareIntegration.Communication;
 using MiddlewareIntegration.Dto;
@@ -6,6 +7,7 @@ using MiddlewareIntegration.Factories;
 using MiddlewareIntegration.Mapping;
 using MiddlewareIntegration.Messaging;
 using MiddlewareIntegration.Transformers.ADT;
+using MiddlewareIntegration.Transformers.HL7ToCanonical.ADT;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
 using MiddlewareIntegration.Transformers.Hl7ToJson.ADT;
 using MiddlewareIntegration.Transformers.Interfaces;
@@ -90,8 +92,87 @@ builder.Services.AddSingleton<RabbitMqPublisher>();
 builder.Services.AddScoped<JsonMappingEngine>();
 builder.Services.AddScoped<MappingConfigurationLoader>();
 
+// HL7 → Canonical
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA04ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA01ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA02ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA03ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA06ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA07ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA08ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA11ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA12ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    AdtA13ToCanonicalTransformer>();
 var app = builder.Build();
 
+
+
+// After builder.Build()
+// Temporary HL7 → Canonical → JSON test
+using var scope = app.Services.CreateScope();
+
+var router = scope.ServiceProvider
+    .GetRequiredService<MessageRouter>();
+
+var jsonEngine = scope.ServiceProvider
+    .GetRequiredService<JsonMappingEngine>();
+
+var configurationLoader = scope.ServiceProvider
+    .GetRequiredService<MappingConfigurationLoader>();
+
+string hl7Message = @"MSH|^~\&|HospitalA|JUST|Middleware|JUST|20261118200000||ADT^A13|MSG-ADT-A13-TEST-001|P|2.5.1
+EVN|A13|20261118200000
+PID|1||PAT-10001^^^HospitalA^MR
+PV1|1|I|CARD^101^B12^JUST||||12345^Doctor^Ahmed||||||||||||VISIT-10001";
+var canonical = router.TransformHl7ToCanonical(hl7Message);
+
+var configuration = configurationLoader.Load(
+    Path.Combine(
+        app.Environment.ContentRootPath,
+        "Mapping",
+        "Configurations",
+        "System1AdtA04OutboundMapping.json"));
+
+var json = router.TransformHl7ToJson("System1", hl7Message);
+
+Console.WriteLine("Outbound JSON:");
+
+Console.WriteLine(
+    JsonSerializer.Serialize(
+        json,
+        new JsonSerializerOptions
+        {
+            WriteIndented = true
+        }));
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
