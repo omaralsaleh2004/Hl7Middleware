@@ -44,6 +44,24 @@ public class IntegrationEngine
     {
         Console.WriteLine("Payload: " + payload);
 
+        var registeredSystems = _configuration
+        .GetSection("IntegrationEndpoints:NonHl7Systems");
+
+        if (!registeredSystems.Exists() ||
+            !registeredSystems.GetChildren()
+                .Any(system => system.Key.Equals(
+                    sourceSystem,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return new IntegrationResponseDto
+            {
+                MessageId = payload.GetProperty("messageId").GetString() ?? "",
+                Message = "Unknown or unregistered source system.",
+                Status = IntegrationStatus.Failed,
+                AckCode = "AE"
+            };
+        }
+
         // 1. Transform JSON into HL7.
         var hl7Message = _router.TransformJsonToHl7(
             sourceSystem,
@@ -68,8 +86,7 @@ public class IntegrationEngine
     }
 
     // System 2 HL7 → System 1 JSON
-    public async Task<string> ProcessHl7Async(
-        string hl7Message)
+    public async Task<string> ProcessHl7Async(string hl7Message)
     {
         // 1. Parse the incoming HL7 message.
         var parser = new PipeParser();
@@ -84,25 +101,50 @@ public class IntegrationEngine
             $"{msh.MessageType.MessageCode.Value}^" +
             $"{msh.MessageType.TriggerEvent.Value}";
 
-        // 2. Transform HL7 → Canonical → System1 JSON.
+        // 2. Extract destination system from MSH-3.
+        var destinationSystem =
+            msh.SendingApplication.NamespaceID.Value?.Trim();
+
+        Console.WriteLine(
+            "Destination System is: " + destinationSystem);
+
+        // 3. Validate destination system.
+        var registeredSystems = _configuration
+            .GetSection("IntegrationEndpoints:NonHl7Systems");
+
+        if (string.IsNullOrWhiteSpace(destinationSystem) ||
+            !registeredSystems.GetChildren().Any(system =>
+                system.Key.Equals(
+                    destinationSystem,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return _ackFactory.Create(
+                messageId,
+                messageType,
+                "AR",
+                "Missing or unknown destination system.");
+        }
+
+        // 4. Transform HL7 → Canonical → destination-specific JSON.
         var json = _router.TransformHl7ToJson(
-            "System1",
+            destinationSystem,
             hl7Message);
 
         Console.WriteLine("JSON: " + json.GetRawText());
 
-        // 3. Publish JSON to System1's queue.
+        // 5. Publish JSON to the JSON queue.
         await _publisher.PublishAsync(
             "json-queue",
             json.GetRawText());
 
-        Console.WriteLine("JSON message published to json-queue.");
+        Console.WriteLine(
+            $"JSON message published for {destinationSystem}.");
 
-        // 4. Return HL7 ACK to System2.
+        // 6. Return HL7 ACK.
         return _ackFactory.Create(
             messageId,
             messageType,
             "AA",
-            "Message accepted by Middleware and queued for System1.");
+            $"Message accepted by Middleware and queued for {destinationSystem}.");
     }
 }

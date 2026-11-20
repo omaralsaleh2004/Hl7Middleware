@@ -52,7 +52,11 @@ public class IntegrationController : ControllerBase
             }
 
             // Identify the source system.
-            var sourceSystem = "System1";
+            var sourceSystem = Request.Headers["X-System-Id"].ToString();
+
+            Console.WriteLine("source System :" + sourceSystem);
+            if (string.IsNullOrWhiteSpace(sourceSystem))
+                return BadRequest("Source system is required.");
 
             var response = await _engine.ProcessJsonAsync(
                 sourceSystem,
