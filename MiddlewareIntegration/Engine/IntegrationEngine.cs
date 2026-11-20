@@ -132,9 +132,10 @@ public class IntegrationEngine
 
         Console.WriteLine("JSON: " + json.GetRawText());
 
+        var queueName = $"{destinationSystem.ToLowerInvariant()}-json-queue";
         // 5. Publish JSON to the JSON queue.
         await _publisher.PublishAsync(
-            "json-queue",
+            queueName,
             json.GetRawText());
 
         Console.WriteLine(
