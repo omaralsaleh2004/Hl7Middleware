@@ -1,11 +1,14 @@
 using Microsoft.AspNetCore.SignalR.Protocol;
+using Microsoft.EntityFrameworkCore;
 using MiddlewareIntegration.CanonicalModels.ADT;
 using MiddlewareIntegration.Communication;
+using MiddlewareIntegration.Data;
 using MiddlewareIntegration.Dto;
 using MiddlewareIntegration.Engine;
 using MiddlewareIntegration.Factories;
 using MiddlewareIntegration.Mapping;
 using MiddlewareIntegration.Messaging;
+using MiddlewareIntegration.Services;
 using MiddlewareIntegration.Transformers.ADT;
 using MiddlewareIntegration.Transformers.HL7ToCanonical.ADT;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
@@ -21,6 +24,10 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+builder.Services.AddDbContext<DataContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("DefaultConnection")
+    ));
 
 builder.Services.AddHttpClient();
 
@@ -132,6 +139,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IHl7ToCanonicalTransformer,
     AdtA13ToCanonicalTransformer>();
+
+builder.Services.AddScoped<IntegrationAuditService>();
+builder.Services.AddHostedService<IntegrationConfirmationConsumer>();
 var app = builder.Build();
 
 
