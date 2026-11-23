@@ -31,6 +31,17 @@ builder.Services.AddDbContext<DataContext>(options =>
 
 builder.Services.AddHttpClient();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddScoped<IJsonToHl7Transformer,
     AdtA01ToHl7Transformer>();
 
@@ -144,45 +155,8 @@ builder.Services.AddScoped<IntegrationAuditService>();
 builder.Services.AddHostedService<IntegrationConfirmationConsumer>();
 var app = builder.Build();
 
+app.UseCors("AllowFrontend");
 
-
-// After builder.Build()
-// Temporary HL7 → Canonical → JSON test
-using var scope = app.Services.CreateScope();
-
-var router = scope.ServiceProvider
-    .GetRequiredService<MessageRouter>();
-
-var jsonEngine = scope.ServiceProvider
-    .GetRequiredService<JsonMappingEngine>();
-
-var configurationLoader = scope.ServiceProvider
-    .GetRequiredService<MappingConfigurationLoader>();
-
-string hl7Message = @"MSH|^~\&|HospitalA|JUST|Middleware|JUST|20261118200000||ADT^A13|MSG-ADT-A13-TEST-001|P|2.5.1
-EVN|A13|20261118200000
-PID|1||PAT-10001^^^HospitalA^MR
-PV1|1|I|CARD^101^B12^JUST||||12345^Doctor^Ahmed||||||||||||VISIT-10001";
-var canonical = router.TransformHl7ToCanonical(hl7Message);
-
-var configuration = configurationLoader.Load(
-    Path.Combine(
-        app.Environment.ContentRootPath,
-        "Mapping",
-        "Configurations",
-        "System1AdtA04OutboundMapping.json"));
-
-var json = router.TransformHl7ToJson("System1", hl7Message);
-
-Console.WriteLine("Outbound JSON:");
-
-Console.WriteLine(
-    JsonSerializer.Serialize(
-        json,
-        new JsonSerializerOptions
-        {
-            WriteIndented = true
-        }));
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
