@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿
+using System.Text.Json;
 using MiddlewareIntegration.Mapping;
 using MiddlewareIntegration.Mapping.Models;
 using MiddlewareIntegration.Transformers.Interfaces;
@@ -20,7 +21,15 @@ public abstract class JsonToHl7Transformer<TCanonical>
             json,
             configuration);
 
+        AfterMapping(json, canonical);
+
         return TransformCanonical(canonical);
+    }
+
+    protected virtual void AfterMapping(
+        JsonElement json,
+        TCanonical canonical)
+    {
     }
 
     protected abstract string TransformCanonical(

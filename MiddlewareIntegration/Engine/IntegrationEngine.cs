@@ -91,12 +91,17 @@ public class IntegrationEngine
                 messageType,
                 payload);
 
+            var messageFamily = messageType.Split('^')[0]
+             .ToLowerInvariant();
+
+            var queueName = $"system2-{messageFamily}-hl7";
+
             // 3. Publish HL7 to RabbitMQ.
             await _publisher.PublishAsync(
-                "hl7-queue",
+                queueName,
                 hl7Message);
 
-            Console.WriteLine("HL7 message published to hl7-queue.");
+            Console.WriteLine($"HL7 message published to {queueName}.");
 
             // 4. Update audit status.
             await _auditService.UpdateStatusAsync(
@@ -150,6 +155,9 @@ public class IntegrationEngine
         var messageType =
             $"{msh.MessageType.MessageCode.Value}^" +
             $"{msh.MessageType.TriggerEvent.Value}";
+
+        var messageFamily = messageType.Split('^')[0]
+            .ToLowerInvariant();
 
         // 2. Extract destination system from MSH-3.
         var destinationSystem =
@@ -207,7 +215,7 @@ public class IntegrationEngine
             Console.WriteLine("JSON: " + json.GetRawText());
 
             var queueName =
-                $"{destinationSystem.ToLowerInvariant()}-json-queue";
+                 $"{destinationSystem.ToLowerInvariant()}-{messageFamily}-json";
 
             // 6. Publish JSON to the destination queue.
             await _publisher.PublishAsync(

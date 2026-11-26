@@ -1,0 +1,39 @@
+﻿{
+  "sourceSystem": "System1",
+  "messageType": "ORM^O01",
+  "direction": "Inbound",
+  "fields": [
+    {
+      "sourceField": "messageId",
+      "destinationField": "MessageId"
+    },
+    {
+      "sourceField": "order.sourceOrderId",
+      "destinationField": "SourceOrderId"
+    },
+    {
+      "sourceField": "order.patientSourceId",
+      "destinationField": "SourcePatientId"
+    },
+    {
+      "sourceField": "order.visitNumber",
+      "destinationField": "VisitNumber"
+    },
+    {
+      "sourceField": "order.orderControl",
+      "destinationField": "OrderControl"
+    },
+    {
+      "sourceField": "order.orderingDoctorExternalId",
+      "destinationField": "OrderingDoctorExternalId"
+    },
+    {
+      "sourceField": "order.orderDate",
+      "destinationField": "OrderDate"
+    },
+    {
+      "sourceField": "order.priority",
+      "destinationField": "Priority"
+    }
+  ]
+}

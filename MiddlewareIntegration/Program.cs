@@ -95,6 +95,9 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IJsonToHl7Transformer,
     AdtA12ToHl7Transformer>();
+builder.Services.AddScoped<
+    IJsonToHl7Transformer,
+    OrmO01ToHl7Transformer>();
 
 builder.Services.AddScoped<MessageRouter>();
 
