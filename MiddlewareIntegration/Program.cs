@@ -11,6 +11,7 @@ using MiddlewareIntegration.Messaging;
 using MiddlewareIntegration.Services;
 using MiddlewareIntegration.Transformers.ADT;
 using MiddlewareIntegration.Transformers.HL7ToCanonical.ADT;
+using MiddlewareIntegration.Transformers.HL7ToCanonical.ORM;
 using MiddlewareIntegration.Transformers.Hl7ToJson;
 using MiddlewareIntegration.Transformers.Hl7ToJson.ADT;
 using MiddlewareIntegration.Transformers.Interfaces;
@@ -153,6 +154,10 @@ builder.Services.AddScoped<
 builder.Services.AddScoped<
     IHl7ToCanonicalTransformer,
     AdtA13ToCanonicalTransformer>();
+
+builder.Services.AddScoped<
+    IHl7ToCanonicalTransformer,
+    OrmO01ToCanonicalTransformer>();
 
 builder.Services.AddScoped<IntegrationAuditService>();
 builder.Services.AddHostedService<IntegrationConfirmationConsumer>();
